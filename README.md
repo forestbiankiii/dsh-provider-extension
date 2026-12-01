@@ -97,7 +97,9 @@ Switching to SSE retires idle sockets and lets accepted WebSocket streams finish
 
 In **OpenAI Codex → Manage settings**, select **Standard** or **Fast**. It saves the Codex-profile preference for subsequent requests. The existing catalog capability determines which models can actually receive the Fast priority tier; other models keep standard behavior, and an empty advertised support list is shown in the panel. Fast does not change reasoning effort, model, account or other providers and may consume subscription quota faster. It does not unlock access.
 
-The shared native config editor persists this preference. The deferred `codex_speed_mode` tool reads and sets the same operation. After updating the linked build, restart DSH and test a supported model in both modes, then restart again to verify persistence. Automated payload tests use mocked streams and make no billable calls. Ultrafast is not included.
+**Ultrafast (Beta)** appears only if the active account’s catalog explicitly lists an eligible model. It uses a separate tier and may consume quota faster. If you switch to an unsupported model or account, requests use Standard, never Fast, without overwriting the saved preference. You can reload the model list to check current support.
+
+The preference is saved in native configuration. The deferred `codex_speed_mode` tool reads and writes it and reports eligible model IDs. Automated tests use mocked HTTP and streams; no billable requests are made.
 
 ## Claude subscription via the official CLI
 

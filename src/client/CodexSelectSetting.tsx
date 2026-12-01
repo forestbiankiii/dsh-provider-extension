@@ -4,16 +4,17 @@ import type { CodexVerbosityProps } from './CodexVerbositySettings.tsx'
 import type { ProviderPanelKey } from './locales.ts'
 import css from './ProviderSettings.module.css'
 import { SettingsDropdown } from './SettingsDropdown.tsx'
-export interface CodexSelectView { value: string; writable: boolean; note?: ProviderPanelKey }
+export interface CodexSelectView { value: string; savedValue?: string; writable: boolean; note?: ProviderPanelKey; choices?: readonly string[] }
 interface Props extends CodexVerbosityProps {
   choices: readonly string[]
+  initialChoices?: readonly string[]
   labels: readonly ProviderPanelKey[]
   title: ProviderPanelKey
   hint: ProviderPanelKey
   savedLabel: ProviderPanelKey
   load: (rpc: CodexVerbosityProps['rpc'], value?: string, signal?: AbortSignal) => Promise<CodexSelectView>
 }
-export function CodexSelectSetting({ rpc, subscribe, t, choices, labels, title, hint, savedLabel, load }: Props) {
+export function CodexSelectSetting({ rpc, subscribe, t, choices, initialChoices = choices, labels, title, hint, savedLabel, load }: Props) {
   const [view, setView] = useState<CodexSelectView | null>(null)
   const [revision, setRevision] = useState(0)
   const [reading, setReading] = useState(true)
@@ -33,8 +34,9 @@ export function CodexSelectSetting({ rpc, subscribe, t, choices, labels, title, 
       .finally(() => { if (!abort.signal.aborted) setReading(false) })
     return () => { abort.abort() }
   }, [rpc, revision, load])
+  const visibleChoices = view?.choices ?? initialChoices
   const save = async (value: string) => {
-    if (reading || saving.current || !view?.writable || value === view.value) return
+    if (reading || saving.current || !view?.writable || value === (view.savedValue ?? view.value)) return
     saving.current = true; setPending(true); setSaved(false); setError(null)
     try {
       const result = await load(rpc, value)
@@ -45,7 +47,7 @@ export function CodexSelectSetting({ rpc, subscribe, t, choices, labels, title, 
   }
   return <div className={`${css.fieldGroup} ${css.verbositySetting}`}>
     <div className={css.fieldLabel}><span>{t(title)}</span>
-      <SettingsDropdown label={t(title)} value={view?.value ?? choices[0]!} choices={choices} labels={labels.map(key => t(key))}
+      <SettingsDropdown label={t(title)} value={view?.value ?? choices[0]!} choices={visibleChoices} labels={visibleChoices.map(choice => t(labels[choices.indexOf(choice)]!))} allowReselect={view?.savedValue !== undefined && view.savedValue !== view.value}
         disabled={reading || pending || !view?.writable} onChange={value => { void save(value) }} />
     </div>
     <p className={css.note}>{t(hint)}</p>

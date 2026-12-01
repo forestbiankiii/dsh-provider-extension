@@ -4,6 +4,10 @@ All notable changes to this project will be documented here.
 
 This project was named `dsh-model-panel` until 0.4.0; earlier entries keep the names in use at the time.
 
+## 0.23.0
+
+- Add opt-in Codex Ultrafast (Beta) only when the active account catalog explicitly advertises `ultrafast`. Requests use that tier only for an eligible model and matching account; otherwise they stay Standard. Fast remains unchanged. Verified with mocked streams and HTTP, not billable requests.
+
 ## 0.22.3
 
 - Resolve selected Codex image references against the full in-memory Session event log via non-deprecated `eventAt`/`deriveEventMessage`, not only the currently visible surface. Pasted/uploaded/sketch attachments remain usable after summary compaction or image offload; missing sessions remain fail-closed and older host objects fall back to `deriveMessages`.

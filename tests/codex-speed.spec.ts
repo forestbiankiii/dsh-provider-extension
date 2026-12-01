@@ -14,7 +14,7 @@ ${preferencesSource}
 const handler = createSubscriptionRpcHandler({ preferences });
 return { provider, preferences, handler, tool: createSpeedModeTool(handler) };`)
 const signal = () => new AbortController().signal
-function fixture(live = false, support: boolean | null = true, id = 'gpt-6.1-sol') {
+function fixture(live = false, support: boolean | null = true, id = 'gpt-6.1-sol', supportsUltrafast = false) {
   const entry = { options: { config: { codexOutputVerbosity: 'high', codexContextLength: { mode: 'custom', models: { preserved: 200000 } }, claudeExecutable: 'preserve' } as Record<string, unknown> } }
   const edit = vi.fn(async (_entry: unknown, change: (raw: Record<string, unknown>) => Record<string, unknown>) => { entry.options.config = change(entry.options.config) })
   const ctx = { fiber: { entry }, get: () => ({ edit }), settings: { writable: false } }
@@ -24,7 +24,7 @@ function fixture(live = false, support: boolean | null = true, id = 'gpt-6.1-sol
     for (let n = 0; n < 2; n++) yield { serviceTier: options.serviceTier, reasoningEffort: options.reasoningEffort, payload: await options.onPayload({ reasoning: { effort: 'high' }, tools: [{ type: 'function', name: 'preserve' }], text: { format: { type: 'json_object' } } }, model) }
   })
   const models = [{ id, name: id, contextWindow: 272000, maxContextWindow: 872000 }]
-  const modelCatalog = { getModels: () => models, metadata: () => support === null ? undefined : { supportsFast: support }, status: () => ({ source: 'test' }) }
+  const modelCatalog = { getModels: () => models, metadata: (modelId: string) => modelId !== id || support === null ? undefined : { supportsFast: support, supportsUltrafast }, supportsUltrafast: (modelId: string) => modelId === id && supportsUltrafast, status: () => ({ source: 'test' }) }
   const backend = createBackend(ctx, settings, owner, () => ({ auth: {}, getModels: () => models, stream, streamSimple: stream }), (value: unknown) => value, modelCatalog)
   return { ...backend, ctx, owner, edit, entry, settings, stream, update: (value: unknown, s = signal()) => backend.handler('preferences/update', { speedMode: value }, s) }
 }
@@ -44,7 +44,7 @@ describe('native Codex speed preference and real mounted preference operations',
   })
   it('uses the same handler from a bounded deferred Agent tool and rejects unrelated parameters', async () => {
     const f = fixture()
-    expect(await f.tool.execute({ action: 'set', speedMode: 'fast' }, { signal: signal() })).toEqual({ speedMode: 'fast', writable: true, fastModels: ['gpt-6.1-sol'], truncated: false })
+    expect(await f.tool.execute({ action: 'set', speedMode: 'fast' }, { signal: signal() })).toEqual({ speedMode: 'fast', writable: true, fastModels: ['gpt-6.1-sol'], ultrafastModels: [], truncated: false })
     expect(await f.tool.execute({ action: 'get' }, { signal: signal() })).toMatchObject({ speedMode: 'fast' })
     for (const args of [{ action: 'set', speedMode: 'ultrafast' }, { action: 'get', speedMode: 'fast' }, { action: 'set', speedMode: 'fast', searchMode: 'live' }]) await expect(f.tool.execute(args, { signal: signal() })).rejects.toThrow()
     expect(f.edit).toHaveBeenCalledOnce()
@@ -81,7 +81,17 @@ describe('native Codex speed preference and real mounted preference operations',
   })
 })
 
-describe('actual stream and streamSimple priority payloads', () => {
+describe('actual stream and streamSimple speed payloads', () => {
+  it.each(['stream', 'streamSimple'])('uses the separate Ultrafast tier only for the advertised model via %s', async route => {
+    const f = fixture(true, false, 'advertised', true)
+    expect(await f.tool.execute({ action: 'set', speedMode: 'ultrafast' }, { signal: signal() })).toMatchObject({ speedMode: 'ultrafast', fastModels: [], ultrafastModels: ['advertised'] })
+    expect(createSpeedModeOwner(f.ctx as never).current()).toBe('ultrafast')
+    const eligible = (await f.provider[route]({ id: 'advertised' }, {}, { onPayload: async (payload: object) => ({ ...payload, service_tier: 'priority' }) }).next()).value
+    expect(eligible).toMatchObject({ serviceTier: 'ultrafast', payload: { service_tier: 'ultrafast' } })
+    const unavailable = (await f.provider[route]({ id: 'gpt-5.6-luna' }, {}, {}).next()).value
+    expect(unavailable.serviceTier).toBeUndefined()
+    expect(unavailable.payload).not.toHaveProperty('service_tier')
+  })
   it.each(['stream', 'streamSimple'])('injects priority only when supported in %s and preserves reasoning, tools and formatting', async route => {
     const f = fixture(); await f.update('fast')
     const result = (await f.provider[route]({ id: 'gpt-6.1-sol' }, {}, { reasoningEffort: 'high', onPayload: async (payload: object) => ({ ...payload, service_tier: 'override', marker: 'preserve' }) }).next()).value

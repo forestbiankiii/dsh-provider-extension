@@ -86,7 +86,9 @@ export declare const en: {
     readonly codexSpeedStandard: "Standard";
     readonly codexSpeedFast: "Fast";
     readonly codexSpeedSaved: "Speed mode saved.";
-    readonly codexSpeedHint: "Fast prioritizes supported models and may use quota faster. Reasoning effort stays unchanged.";
+    readonly codexSpeedUltrafast: "Ultrafast (Beta)";
+    readonly codexSpeedUltrafastUnavailable: "Your saved Ultrafast mode is unavailable for this account. Requests use Standard until support returns or you change the setting.";
+    readonly codexSpeedHint: "Fast and Ultrafast may use quota faster. Ultrafast appears only when the active account lists a supported model. Reasoning effort stays unchanged.";
     readonly codexSpeedUnsupported: "No Fast-capable model in the current catalog; requests stay standard.";
     readonly codexConnection: "Codex connection";
     readonly codexConnectionSse: "SSE (default)";

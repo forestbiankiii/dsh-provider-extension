@@ -98,7 +98,9 @@ describe('published artifact contract', () => {
     expect(host).toContain('codex_speed_mode')
     expect(client).toContain('codexSpeedStandard')
     expect(client).toContain('codexSpeedFast')
-    expect(client).not.toContain('codexSpeedUltrafast')
+    expect(host).toContain('supportsUltrafast')
+    expect(client).toContain('codexSpeedUltrafast')
+    expect(client).toContain('ultrafastModels')
   })
   it('ships management tabs instead of the superseded two-column layout', () => {
     expect(client).toContain('管理账号')

@@ -1,8 +1,8 @@
 /** Theme-matched dropdown; native popover keeps the list above scrolling panels. */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import css from './ProviderSettings.module.css'
-interface Props { label: string; value: string; choices: readonly string[]; labels: readonly string[]; disabled?: boolean; onChange(value: string): void }
-export function SettingsDropdown({ label, value, choices, labels, disabled, onChange }: Props) {
+interface Props { label: string; value: string; choices: readonly string[]; labels: readonly string[]; disabled?: boolean; allowReselect?: boolean; onChange(value: string): void }
+export function SettingsDropdown({ label, value, choices, labels, disabled, allowReselect, onChange }: Props) {
   const id = useId(), root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const close = (focus = false) => { setOpen(false); if (focus) trigger.current?.focus() }
@@ -45,7 +45,7 @@ export function SettingsDropdown({ label, value, choices, labels, disabled, onCh
         items[next]?.focus()
       }}>
       {choices.map((choice, index) => <button key={choice} type="button" role="option" aria-selected={choice === value} className={css.settingOption}
-        onClick={() => { close(true); if (choice !== value) onChange(choice) }}>
+        onClick={() => { close(true); if (allowReselect || choice !== value) onChange(choice) }}>
         {labels[index]}<span aria-hidden="true">{choice === value ? '✓' : ''}</span>
       </button>)}
     </div>}

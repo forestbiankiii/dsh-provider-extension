@@ -317,7 +317,7 @@ const PREFERENCE_FIELDS = Object.freeze({
 		error: "Invalid search provider preference"
 	},
 	[SPEED_MODE_FIELD]: {
-		choices: [SPEED_MODE_STANDARD, SPEED_MODE_FAST],
+		choices: [SPEED_MODE_STANDARD, SPEED_MODE_FAST, "ultrafast"],
 		default: DEFAULT_SPEED_MODE,
 		error: "Invalid speed mode preference"
 	},
@@ -458,20 +458,21 @@ function createOutputVerbosityTool(handler) {
 function createSpeedModeTool(handler) {
 	return {
 		name: "codex_speed_mode", deferLoading: true,
-		description: "Read or set Codex Standard/Fast mode for subsequent requests. Fast may consume subscription quota faster; reasoning effort, models, accounts and other providers are unchanged.",
+		description: "Read or set Codex speed mode for subsequent requests. Fast and Ultrafast may consume subscription quota faster. Only set a faster mode at the user's request; reasoning effort and routing are unchanged.",
 		parameters: { type: "object", properties: {
 			action: { type: "string", enum: ["get", "set"] },
-			speedMode: { type: "string", enum: ["standard", "fast"], description: "Required for set. Fast applies only to supported models; other models use standard." }
+			speedMode: { type: "string", enum: ["standard", "fast", "ultrafast"], description: "Required for set. Use get to check ultrafastModels before selecting Ultrafast. Unsupported models use Standard." }
 		}, required: ["action"], additionalProperties: false },
 		isConcurrencySafe: args => args?.action === "get",
 		output: { schema: { type: "object" }, render: (_args, value) => [{ type: "text", text: JSON.stringify(value) }] },
 		async execute(args, exec) {
 			if (!args || typeof args !== "object" || Array.isArray(args) || !["get", "set"].includes(args.action) || Object.keys(args).some(key => !["action", "speedMode"].includes(key))) throw new Error("Invalid Codex speed mode request");
-			if (args.action === "get" && Object.hasOwn(args, "speedMode") || args.action === "set" && !["standard", "fast"].includes(args.speedMode)) throw new Error("Invalid Codex speed mode preference");
+			if (args.action === "get" && Object.hasOwn(args, "speedMode") || args.action === "set" && !["standard", "fast", "ultrafast"].includes(args.speedMode)) throw new Error("Invalid Codex speed mode preference");
 			const response = await handler(args.action === "get" ? "preferences/status" : "preferences/update", args.action === "get" ? {} : { speedMode: args.speedMode }, exec.signal);
 			if (!response.ok) throw new Error(response.error?.message ?? "Could not update Codex speed mode");
 			const models = response.value.fastModels ?? [];
-			return { speedMode: response.value.speedMode, writable: response.value.speedModeWritable, fastModels: models.slice(0, 64), truncated: models.length > 64 };
+			const ultrafastModels = response.value.ultrafastModels ?? [];
+			return { speedMode: response.value.speedMode, writable: response.value.speedModeWritable, fastModels: models.slice(0, 64), ultrafastModels: ultrafastModels.slice(0, 64), truncated: models.length > 64 || ultrafastModels.length > 64 };
 		}
 	};
 }
@@ -1746,12 +1747,13 @@ function openaiCodexSubscriptionProvider({ resolveSpeedMode = () => void 0, reso
 		const metadata = modelMetadata(model);
 		const requestedVerbosity = resolveOutputVerbosity();
 		const textVerbosity = supportsVerbosity(model) ? requestedVerbosity === "default" ? metadata?.defaultVerbosity ?? "medium" : requestedVerbosity : void 0;
-		const fast = resolveSpeedMode() === "fast" && (metadata?.supportsFast ?? supportsCodexFastMode(model?.id));
+		const speedMode = resolveSpeedMode();
+		const serviceTier = speedMode === "ultrafast" && catalog?.supportsUltrafast(model?.id, options.apiKey) === true ? "ultrafast" : speedMode === "fast" && (metadata?.supportsFast ?? supportsCodexFastMode(model?.id)) ? FAST_SERVICE_TIER : void 0;
 		const onPayload = options.onPayload;
 		return {
 			...options,
 			...textVerbosity === void 0 ? {} : { textVerbosity },
-			...fast ? { serviceTier: FAST_SERVICE_TIER } : {},
+			...serviceTier === void 0 ? {} : { serviceTier },
 			async onPayload(payload, requestModel) {
 				const preferred = {
 					...payload,
@@ -1759,7 +1761,7 @@ function openaiCodexSubscriptionProvider({ resolveSpeedMode = () => void 0, reso
 						...payload.text ?? {},
 						verbosity: textVerbosity
 					} },
-					...fast ? { service_tier: FAST_SERVICE_TIER } : {}
+					...serviceTier === void 0 ? {} : { service_tier: serviceTier }
 				};
 				const next = await onPayload?.(preferred, requestModel);
 				const finalPayload = {
@@ -1768,7 +1770,7 @@ function openaiCodexSubscriptionProvider({ resolveSpeedMode = () => void 0, reso
 						...(next ?? preferred).text ?? {},
 						verbosity: textVerbosity
 					} },
-					...fast ? { service_tier: FAST_SERVICE_TIER } : {}
+					...serviceTier === void 0 ? {} : { service_tier: serviceTier }
 				};
 				return cloudCompaction ? await cloudCompaction.preparePayload(finalPayload, model.contextWindow, options.apiKey, context, model, cloudWirePrefix) : finalPayload;
 			}
@@ -1854,6 +1856,7 @@ function visibleModel(value) {
 	if (!record$4(value)) return void 0;
 	const id = nonEmpty$2(value.slug);
 	if (id === void 0 || value.visibility !== "list") return void 0;
+	const speedTiers = [...Array.isArray(value.additional_speed_tiers) ? value.additional_speed_tiers : [], ...Array.isArray(value.service_tiers) ? value.service_tiers.map((tier) => tier?.id) : []];
 	const supported = Array.isArray(value.supported_reasoning_levels) ? value.supported_reasoning_levels : [];
 	const input = Array.isArray(value.input_modalities) ? value.input_modalities.filter((item) => ["text", "image"].includes(item)) : ["text", "image"];
 	return {
@@ -1872,7 +1875,8 @@ function visibleModel(value) {
 			"medium",
 			"high"
 		].includes(value.default_verbosity) ? value.default_verbosity : void 0,
-		supportsFast: [...Array.isArray(value.additional_speed_tiers) ? value.additional_speed_tiers : [], ...Array.isArray(value.service_tiers) ? value.service_tiers.map((tier) => tier?.id) : []].some((tier) => tier === "fast" || tier === "priority")
+		supportsFast: speedTiers.some((tier) => tier === "fast" || tier === "priority"),
+		supportsUltrafast: speedTiers.includes("ultrafast")
 	};
 }
 function parseOfficialModelCatalog(value) {
@@ -1909,6 +1913,7 @@ function createOfficialModelCatalog(options = {}) {
 	let models;
 	let metadata = /* @__PURE__ */ new Map();
 	let etag;
+	let catalogAccountId;
 	let revision = 0;
 	let refreshing;
 	let generation = 0;
@@ -1941,7 +1946,7 @@ function createOfficialModelCatalog(options = {}) {
 				accept: "application/json",
 				originator: "pi",
 				"user-agent": USER_AGENT,
-				...etag === void 0 ? {} : { "if-none-match": etag }
+				...etag === void 0 || catalogAccountId !== accountId ? {} : { "if-none-match": etag }
 			};
 			const response = await fetchCatalog(CODEX_MODELS_URL, {
 				method: "GET",
@@ -1964,7 +1969,8 @@ function createOfficialModelCatalog(options = {}) {
 			if (currentGeneration !== generation || requestSignal.aborted) return false;
 			models = next;
 			metadata = new Map(remote.map((model) => [model.id, model]));
-			etag = nonEmpty$2(response.headers.get("etag")) ?? etag;
+			etag = nonEmpty$2(response.headers.get("etag")) ?? (catalogAccountId === accountId ? etag : void 0);
+			catalogAccountId = accountId;
 			revision += 1;
 			options.onChange?.();
 			outcome = "ok";
@@ -2001,6 +2007,7 @@ function createOfficialModelCatalog(options = {}) {
 		refresh,
 		getModels: (fallback) => models ?? fallback,
 		metadata: (modelId) => metadata.get(modelId),
+		supportsUltrafast: (modelId, token) => catalogAccountId !== void 0 && options.accountForToken?.(token) === catalogAccountId && metadata.get(modelId)?.supportsUltrafast === true,
 		revision: () => revision,
 		status: () => ({
 			source: models === void 0 ? "fallback" : "online",
@@ -2014,6 +2021,7 @@ function createOfficialModelCatalog(options = {}) {
 			models = void 0;
 			metadata = /* @__PURE__ */ new Map();
 			etag = void 0;
+			catalogAccountId = void 0;
 			refreshStatus = "idle";
 			revision += 1;
 			options.onChange?.();
@@ -3954,6 +3962,7 @@ function createSubscriptionRpcHandler({ authHandler, usageReader, accountVault, 
 					contextModels: Array.isArray(value?.contextModels) ? value.contextModels : [],
 					verbosityModels: Array.isArray(value?.verbosityModels) ? value.verbosityModels : [],
 					fastModels: Array.isArray(value?.fastModels) ? value.fastModels : [],
+					ultrafastModels: Array.isArray(value?.ultrafastModels) ? value.ultrafastModels : [],
 					catalogStatus: value?.catalogStatus
 				}
 			};
@@ -3999,6 +4008,7 @@ function createSubscriptionRpcHandler({ authHandler, usageReader, accountVault, 
 				if (Object.hasOwn(patch, SPEED_MODE_FIELD) && (preferences.status().speedModeWritable ?? preferences.status().writable) !== true) return publicError("read-only", "Codex speed mode settings are read-only");
 				if (Object.hasOwn(patch, OUTPUT_VERBOSITY_FIELD) && (preferences.status().outputVerbosityWritable ?? preferences.status().writable) !== true) return publicError("internal", "Codex response detail settings are read-only");
 				if ([CONTEXT_MODE_FIELD, "contextLengthK", CUSTOM_CONTEXT_OVERRIDES_FIELD, CUSTOM_CONTEXT_WINDOW_FIELD, ...Object.values(CUSTOM_CONTEXT_MODEL_FIELDS)].some(field => Object.hasOwn(patch, field)) && (preferences.status().contextWritable ?? preferences.status().writable) !== true) return publicError("read-only", "Codex context length settings are read-only");
+				if (patch[SPEED_MODE_FIELD] === "ultrafast" && !preferences.status().ultrafastModels?.length) return publicError("invalid-input", "The active Codex account catalog does not advertise Ultrafast");
 				await preferences.update(patch, signal);
 			}
 			return {
@@ -4233,7 +4243,9 @@ function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, 
 	const baseProvider = createOpenAICodexProvider();
 	let resolveAuth = async () => void 0;
 	let notifyCatalogChanged = () => {};
+	const tokenAccount = token => { const payload = decodeJwtPayload(token); return payload?.["https://api.openai.com/auth"]?.chatgpt_account_id ?? payload?.["https://api.openai.com/auth"]?.account_id; };
 	const modelCatalog = createOfficialModelCatalog({
+		accountForToken: tokenAccount,
 		onChange: () => notifyCatalogChanged(),
 		getAuth: (options) => resolveAuth(options),
 		readCredential: (options) => store.read(PROVIDER, options),
@@ -4241,7 +4253,6 @@ function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, 
 		fetch: (input, init) => network.fetch("catalog", input, init)
 	});
 	const contextPreferences = createContextPreferences({ owner: contextLengthOwner, settings, writable: ctx.settings?.writable ?? false, models: () => modelCatalog.getModels(baseProvider.getModels()), onChange: () => notifyCatalogChanged() });
-	const tokenAccount = token => { const payload = decodeJwtPayload(token); return payload?.["https://api.openai.com/auth"]?.chatgpt_account_id ?? payload?.["https://api.openai.com/auth"]?.account_id; };
 	const cloudCompaction = createCloudCompaction({ enabled: () => compactionOwner?.current() === "cloud", accountForToken: tokenAccount, accountScope: async () => { const resolved = await resolveAuth(); return tokenAccount(resolved?.auth?.apiKey); } });
 	const connection = createCodexConnection({ mode: () => connectionOwner?.current() ?? "sse", cloudMode: () => compactionOwner?.current() ?? "dsh", accountForToken: tokenAccount, WebSocket, resolveProxy: async () => (await resolveCodexProxy({ target: new URL("https://chatgpt.com/") })).url, loadControls: () => import("@earendil-works/pi-ai/api/openai-codex-responses") });
 	ctx.effect(() => () => connection.dispose(), "codex-subscription: WebSocket owner lifecycle");
@@ -4280,6 +4291,7 @@ function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, 
 			catalogStatus: modelCatalog.status(),
 			verbosityModels: provider.getModels().filter((model) => modelCatalog.metadata(model.id)?.supportVerbosity ?? model.id !== "gpt-5.3-codex-spark").map((model) => model.id),
 			fastModels: provider.getModels().filter((model) => modelCatalog.metadata(model.id)?.supportsFast ?? supportsCodexFastMode(model.id)).map((model) => model.id),
+			ultrafastModels: provider.getModels().filter((model) => modelCatalog.metadata(model.id)?.supportsUltrafast === true).map((model) => model.id),
 			writable: ctx.settings?.writable ?? false
 		}),
 		update: async (patch, signal) => {

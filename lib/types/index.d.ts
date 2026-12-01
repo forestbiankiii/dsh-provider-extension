@@ -21,7 +21,7 @@ export declare const Config: Schema<Schemastery.ObjectS<{
         tokensK: Schema<number, number>;
         models: Schema<import("@deepseek-ai/cosmokit").Dict<number, string>, import("@deepseek-ai/cosmokit").Dict<number, string>>;
     }>>;
-    codexSpeedMode: Schema<"standard" | "fast", "standard" | "fast">;
+    codexSpeedMode: Schema<"standard" | "fast" | "ultrafast", "standard" | "fast" | "ultrafast">;
     codexImageFeatures: Schema<Schemastery.ObjectS<{
         imageGeneration: Schema<boolean, boolean>;
         imageEditing: Schema<boolean, boolean>;
@@ -46,7 +46,7 @@ export declare const Config: Schema<Schemastery.ObjectS<{
         tokensK: Schema<number, number>;
         models: Schema<import("@deepseek-ai/cosmokit").Dict<number, string>, import("@deepseek-ai/cosmokit").Dict<number, string>>;
     }>>;
-    codexSpeedMode: Schema<"standard" | "fast", "standard" | "fast">;
+    codexSpeedMode: Schema<"standard" | "fast" | "ultrafast", "standard" | "fast" | "ultrafast">;
     codexImageFeatures: Schema<Schemastery.ObjectS<{
         imageGeneration: Schema<boolean, boolean>;
         imageEditing: Schema<boolean, boolean>;

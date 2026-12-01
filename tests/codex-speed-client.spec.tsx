@@ -46,6 +46,27 @@ describe('Codex Standard/Fast control and RPC', () => {
     expect((screen.getByRole('combobox') as HTMLButtonElement).disabled).toBe(false)
     expect(call).toHaveBeenCalledOnce()
   })
+  it('hides Ultrafast after the catalog changes and lets the user replace the saved choice with Standard', async () => {
+    let available = true, mode = 'standard', refresh!: () => void
+    const call = vi.fn(async (_ns, endpoint: string, patch: { speedMode?: string }) => {
+      if (endpoint.endsWith('/update')) mode = patch.speedMode!
+      const result = response(mode)
+      return { ...result, value: { ...result.value, ultrafastModels: available ? ['supported'] : [] } }
+    })
+    render(<CodexSpeedSettings rpc={{ call } as never} subscribe={listener => { refresh = listener; return () => {} }} t={key => en[key]} />)
+    const select = screen.getByRole('combobox') as HTMLButtonElement
+    await waitFor(() => expect(select.disabled).toBe(false))
+    fireEvent.click(select); fireEvent.click(screen.getByRole('option', { name: en.codexSpeedUltrafast }))
+    await waitFor(() => expect(select.value).toBe('ultrafast'))
+    available = false; act(() => refresh())
+    await screen.findByText(en.codexSpeedUltrafastUnavailable)
+    expect(mode).toBe('ultrafast')
+    fireEvent.click(select)
+    expect(screen.queryByRole('option', { name: en.codexSpeedUltrafast })).toBeNull()
+    fireEvent.click(screen.getByRole('option', { name: en.codexSpeedStandard }))
+    await waitFor(() => expect(screen.queryByText(en.codexSpeedUltrafastUnavailable)).toBeNull())
+    expect(mode).toBe('standard')
+  })
   it('shows read-only state and validates malformed or unacknowledged responses', async () => {
     const call = vi.fn(async () => response('standard', ['gpt-6.1-sol'], false))
     render(<CodexSpeedSettings rpc={{ call } as never} t={key => en[key]} />)
@@ -55,6 +76,6 @@ describe('Codex Standard/Fast control and RPC', () => {
     await expect(requestCodexSpeed({ call: bad } as never)).rejects.toThrow('Invalid Codex speed mode response')
     const noAck = vi.fn().mockResolvedValueOnce(response('standard'))
     await expect(requestCodexSpeed({ call: noAck } as never, 'fast')).rejects.toThrow('did not accept')
-    await expect(requestCodexSpeed({ call: noAck } as never, 'ultrafast' as never)).rejects.toThrow('Invalid Codex speed mode preference')
+    await expect(requestCodexSpeed({ call: noAck } as never, 'warp' as never)).rejects.toThrow('Invalid Codex speed mode preference')
   })
 })

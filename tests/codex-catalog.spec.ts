@@ -13,6 +13,20 @@ const options = () => ({
 })
 
 describe('Codex catalog invalidation', () => {
+  it('recognizes only exact Ultrafast catalog IDs and binds them to the requesting account', async () => {
+    const catalog = createCatalog({ ...options(), accountForToken: (token: string) => token === 'test-only' ? 'test-account' : 'other-account', fetch: async () => Response.json({ models: [
+      { slug: 'additional', visibility: 'list', additional_speed_tiers: ['ultrafast'] },
+      { slug: 'service', visibility: 'list', service_tiers: [{ id: 'ultrafast' }] },
+      { slug: 'near-match', visibility: 'list', additional_speed_tiers: ['fast', 'ULTRAFAST'], service_tiers: ['ultrafast', { id: 'priority' }] },
+    ] }) })
+    await catalog.refresh()
+    expect(catalog.supportsUltrafast('additional', 'test-only')).toBe(true)
+    expect(catalog.supportsUltrafast('service', 'test-only')).toBe(true)
+    expect(catalog.supportsUltrafast('service', 'other-token')).toBe(false)
+    expect(catalog.metadata('near-match')).toMatchObject({ supportsFast: true, supportsUltrafast: false })
+    catalog.clear()
+    expect(catalog.supportsUltrafast('service', 'test-only')).toBe(false)
+  })
   it('notifies after online models commit and again when the account catalog is cleared', async () => {
     const onChange = vi.fn(() => snapshots.push(catalog.getModels([]).map((m: { id: string }) => m.id)))
     const snapshots: string[][] = []
