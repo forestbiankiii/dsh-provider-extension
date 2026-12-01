@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { createCodexImageFeaturesOwner, codexImageFeaturesSchema, type CodexImageFeatures } from '../src/codex/image-features.ts'
 const source = readFileSync(new URL('../src/codex/index.js', import.meta.url), 'utf8')
 const region = (name: string) => source.split(`//#region src/${name}.js\n`)[1]!.split('//#endregion')[0]!
-const createRpc = new Function(`${['image-models', 'image-features', 'capability-settings', 'settings-contract', 'preference-fields', 'subscription-rpc'].map(region).join('\n')}\nreturn createSubscriptionRpcHandler`)()
+import { createImageOutputQualityOwner, imageOutputQualitySchema } from '../src/codex/image-output-quality.ts'
+import { IMAGE_OUTPUT_QUALITIES } from '../src/codex/image-quality-values.ts'
+const createRpc = new Function('IMAGE_OUTPUT_QUALITIES', `${['image-models', 'image-features', 'capability-settings', 'settings-contract', 'preference-fields', 'subscription-rpc'].map(region).join('\n')}\nreturn createSubscriptionRpcHandler`)(IMAGE_OUTPUT_QUALITIES)
 const imageFeatureFunctions = new Function(`${['image-models', 'image-features', 'image-tool-registration'].map(region).join('\n')}\nreturn { watchImageTool, assertImageOperation }`)()
 const watchImageTool = imageFeatureFunctions.watchImageTool
 const signal = () => new AbortController().signal
@@ -20,6 +22,25 @@ function fixture(initial = { imageGeneration: true, imageEditing: true }) {
   const handler = createRpc({ preferences })
   return { owner, entry, edit, legacy, preferences, handler }
 }
+describe('Codex image output quality', () => {
+  it('persists the native field independently and rejects invalid or read-only updates', async () => {
+    const f = fixture()
+    const ctx = { fiber: { entry: f.entry }, get: () => ({ edit: f.edit }) } as never
+    const owner = createImageOutputQualityOwner(ctx)
+    const update = vi.fn((patch: { imageOutputQuality: 'high' }, abort: AbortSignal) => owner.save(patch.imageOutputQuality, abort))
+    const status = () => ({ ...f.owner.current(), imageOutputQuality: owner.current(), imageOutputQualityWritable: owner.writable })
+    const handler = createRpc({ preferences: { status, update } })
+    expect(imageOutputQualitySchema.meta).toMatchObject({ volatile: true })
+    expect((await handler('preferences/status', {}, signal())).value.imageOutputQuality).toBe('auto')
+    expect((await handler('preferences/update', { imageOutputQuality: 'max' }, signal())).error.code).toBe('invalid-input')
+    expect((await handler('preferences/update', { imageOutputQuality: 'high' }, signal())).value).toMatchObject({ imageOutputQuality: 'high', imageGeneration: true, imageEditing: true })
+    expect(createImageOutputQualityOwner(ctx).current()).toBe('high')
+    expect(f.entry.options.config).toEqual({ claudeExecutable: 'preserve', codexOutputVerbosity: 'high', codexImageOutputQuality: 'high' })
+    const readOnly = createRpc({ preferences: { status: () => ({ ...status(), imageOutputQualityWritable: false }), update } })
+    expect((await readOnly('preferences/update', { imageOutputQuality: 'low' }, signal())).error.code).toBe('read-only')
+    expect(update).toHaveBeenCalledOnce()
+  })
+})
 describe('Codex image availability preferences', () => {
   it.each([false, true])('persists independent generation/edit switches, preserving other config; live ref=%s', async live => {
     const f = fixture()

@@ -4,6 +4,10 @@ All notable changes to this project will be documented here.
 
 This project was named `dsh-model-panel` until 0.4.0; earlier entries keep the names in use at the time.
 
+## 0.24.0
+
+- Add a native Codex image output quality preference (Auto, Low, Medium, High) in Manage settings. The image tool uses it only when the call omits `quality`; it does not change input image detail or start a request when saved.
+
 ## 0.23.0
 
 - Add opt-in Codex Ultrafast (Beta) only when the active account catalog explicitly advertises `ultrafast`. Requests use that tier only for an eligible model and matching account; otherwise they stay Standard. Fast remains unchanged. Verified with mocked streams and HTTP, not billable requests.

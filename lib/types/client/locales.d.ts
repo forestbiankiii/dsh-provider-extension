@@ -126,6 +126,13 @@ export declare const en: {
     readonly codexImageEditing: "Image editing";
     readonly codexImageEditingHint: "Allow edits to images explicitly selected by the user.";
     readonly codexImageFeaturesSaved: "Image settings saved.";
+    readonly codexImageOutputQuality: "Image output quality";
+    readonly codexImageOutputQualitySaved: "Image output quality saved.";
+    readonly codexImageOutputQualityHint: "Default for generated and edited images. An explicit quality on a single request overrides it. Input image detail is unchanged.";
+    readonly codexImageQualityAuto: "Auto";
+    readonly codexImageQualityLow: "Low";
+    readonly codexImageQualityMedium: "Medium";
+    readonly codexImageQualityHigh: "High";
     readonly codexOriginalTitle: "Codex original image";
     readonly codexOriginalDimensions: "{width} × {height}px";
     readonly codexOriginalView: "View original";

@@ -16,6 +16,7 @@ import { createOutputVerbosityOwner, outputVerbositySchema, type OutputVerbosity
 import { createContextLengthOwner, contextLengthSchema, type ContextLengthConfig } from './codex/context-length.ts'
 import { createSpeedModeOwner, speedModeSchema, type SpeedModeConfig } from './codex/speed-mode.ts'
 import { codexImageFeaturesSchema, type CodexImageFeaturesConfig } from './codex/image-features.ts'
+import { createImageOutputQualityOwner, imageOutputQualitySchema, type ImageOutputQualityConfig } from './codex/image-output-quality.ts'
 import type { ProviderBalanceReaders } from './usage/provider-balances.ts'
 import { codexSubtasksSchema, createCodexSubtasksOwner, type CodexSubtasksConfig } from './codex/subtasks.ts'
 import { compactionModeSchema, createCompactionModeOwner, type CompactionModeConfig } from './codex/cloud-compaction.ts'
@@ -27,6 +28,7 @@ export const Config = Schema.object({
   codexContextLength: contextLengthSchema,
   codexSpeedMode: speedModeSchema,
   codexImageFeatures: codexImageFeaturesSchema,
+  codexImageOutputQuality: imageOutputQualitySchema,
   codexSubtasks: codexSubtasksSchema,
   codexCompactionMode: compactionModeSchema,
   codexConnectionMode: connectionModeSchema,
@@ -46,7 +48,7 @@ export const inject = [
 ]
 
 /** Mount Host-side Antigravity and Codex services, LLM adapters, RPC routes, and tools. */
-export function apply(ctx: Context, config: ClaudeConfig & { codexOutputVerbosity?: OutputVerbosityConfig; codexContextLength?: ContextLengthConfig; codexSpeedMode?: SpeedModeConfig; codexImageFeatures?: CodexImageFeaturesConfig; codexSubtasks?: CodexSubtasksConfig; codexCompactionMode?: CompactionModeConfig; codexConnectionMode?: ConnectionModeConfig } = {}): void {
+export function apply(ctx: Context, config: ClaudeConfig & { codexOutputVerbosity?: OutputVerbosityConfig; codexContextLength?: ContextLengthConfig; codexSpeedMode?: SpeedModeConfig; codexImageFeatures?: CodexImageFeaturesConfig; codexImageOutputQuality?: ImageOutputQualityConfig; codexSubtasks?: CodexSubtasksConfig; codexCompactionMode?: CompactionModeConfig; codexConnectionMode?: ConnectionModeConfig } = {}): void {
   const balanceReaders: ProviderBalanceReaders = {}
   // One feature failing here used to abort the whole mount, which removed the
   // LLM adapters below (a request then failed with NO_ADAPTER), so contain it.
@@ -76,7 +78,7 @@ export function apply(ctx: Context, config: ClaudeConfig & { codexOutputVerbosit
 
   // 5. Mount ChatGPT / Codex subscription service, LLM adapter, account RPC, and tools
   try {
-    balanceReaders.codex = applyCodexSubscription(ctx, { connectionOwner: createConnectionModeOwner(ctx, config.codexConnectionMode), compactionOwner: createCompactionModeOwner(ctx, config.codexCompactionMode), subtasksOwner: createCodexSubtasksOwner(ctx, config.codexSubtasks), outputVerbosityOwner: createOutputVerbosityOwner(ctx, config.codexOutputVerbosity), contextLengthOwner: createContextLengthOwner(ctx, config.codexContextLength), speedModeOwner: createSpeedModeOwner(ctx, config.codexSpeedMode), ...(config.codexImageFeatures === undefined ? {} : { imageFeaturesConfig: config.codexImageFeatures }) })
+    balanceReaders.codex = applyCodexSubscription(ctx, { connectionOwner: createConnectionModeOwner(ctx, config.codexConnectionMode), compactionOwner: createCompactionModeOwner(ctx, config.codexCompactionMode), subtasksOwner: createCodexSubtasksOwner(ctx, config.codexSubtasks), outputVerbosityOwner: createOutputVerbosityOwner(ctx, config.codexOutputVerbosity), contextLengthOwner: createContextLengthOwner(ctx, config.codexContextLength), speedModeOwner: createSpeedModeOwner(ctx, config.codexSpeedMode), imageOutputQualityOwner: createImageOutputQualityOwner(ctx, config.codexImageOutputQuality), ...(config.codexImageFeatures === undefined ? {} : { imageFeaturesConfig: config.codexImageFeatures }) })
   } catch (error) {
     ctx.logger?.warn(`Failed to mount Codex subscription: ${String(error)}`)
   }

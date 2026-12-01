@@ -80,7 +80,7 @@ describe('provider settings surface', () => {
     expect(call.mock.calls[0]![1]).toBe('codex-subscription/preferences/status')
   })
   it.each(['quick', 'detail'])('shows image availability switches only in Codex manage settings in %s', async mode => {
-    const call = vi.fn(async () => ({ ok: true, value: { imageGeneration: true, imageEditing: true, imageFeaturesWritable: true } }))
+    const call = vi.fn(async () => ({ ok: true, value: { imageGeneration: true, imageEditing: true, imageFeaturesWritable: true, imageOutputQuality: 'auto', imageOutputQualityWritable: true } }))
     bench({ status: 'ready' }, codexAccounts, undefined, undefined, undefined, undefined, undefined, { rpc: { call } as never })
     if (mode === 'quick') fireEvent.click(screen.getByText(en.providerCodex))
     else fireEvent.click(screen.getAllByRole('button', { name: new RegExp(en.providerManage) })[1]!)
@@ -90,7 +90,10 @@ describe('provider settings surface', () => {
     const editing = screen.getByRole('switch', { name: en.codexImageEditing }) as HTMLInputElement
     await waitFor(() => expect(generation.disabled).toBe(false))
     expect(generation.checked).toBe(true); expect(editing.checked).toBe(true)
-    expect(call).toHaveBeenCalledOnce()
+    const quality = screen.getByRole('combobox', { name: en.codexImageOutputQuality }) as HTMLButtonElement
+    await waitFor(() => expect(quality.disabled).toBe(false))
+    expect(quality.value).toBe('auto')
+    expect(call).toHaveBeenCalledTimes(2)
   })
   it.each(['quick', 'detail'])('shows the speed control only under Codex manage settings in %s', async mode => {
     const call = vi.fn(async (_ns: string, endpoint: string) => ({ ok: true, value: { speedMode: 'standard', speedModeWritable: true, fastModels: ['gpt-6.1-sol'] } }))

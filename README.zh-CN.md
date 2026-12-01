@@ -101,6 +101,10 @@ WebSocket 与云端压缩不能同时启用：先选「DSH（默认）」压缩�
 
 设置保存在宿主原生配置中。延迟加载的 `codex_speed_mode` 工具可读写同一偏好，并列出支持的模型。自动测试使用模拟 HTTP 与流，不发起计费请求。
 
+## Codex 生图输出画质
+
+在「OpenAI Codex → 管理设置 → 生图输出画质」选择「自动」（默认）、「低」、「中」或「高」。偏好保存在 DSH 原生配置中，适用于后续未指定 `quality` 的 Codex 生图和图片编辑。单次调用指定的 `quality` 优先，包括显式指定 `auto`。保存设置不会触发生图，也不改变输入图片精度。
+
 ## Claude 订阅：通过官方 CLI 接入
 
 先安装未修改的官方 Claude Code CLI 并加入 PATH，重启 DSH，再打开「提供商拓展 → Anthropic Claude」。Windows 上的登录按钮会在可见终端启动官方 `claude auth login`，其他平台请自行执行该命令。完成登录后刷新状态，在输入区选择 Anthropic Claude 和 Sonnet／Opus／Haiku 模型别名。登录及账号切换仍由官方 CLI 管理，本插件不导入、保存、导出或改写其 Token。CLI 也可能使用 API Key／第三方计费，设置页会明确提示。请遵守 [Anthropic 的认证及凭据规则](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)。

@@ -1,6 +1,7 @@
 import { readCodexAccountUsage } from "./account-usage.ts";
 import { normalizeAbortDrops } from "./abort-normalize.ts";
 import { createCodexImageFeaturesOwner } from "./image-features.ts";
+import { IMAGE_OUTPUT_QUALITIES } from "./image-quality-values.ts";
 import { mountCodexSubtasks } from "./subtasks.ts";
 import { createCloudCompaction } from "./cloud-compaction.ts";
 import { createCodexConnection } from "./connection-mode.ts";
@@ -2540,7 +2541,7 @@ function createCodexImageTool(options) {
 					"xhigh",
 					"max"
 				],
-				description: "Optional rendering quality. Use auto unless the user requests draft speed or final quality."
+				description: "Optional output rendering quality. Omit to use the saved preference (initially auto); set explicitly only when the user requests a different quality. xhigh and max require a 2.5 image model."
 			},
 			background: {
 				type: "string",
@@ -2606,7 +2607,7 @@ function createCodexImageTool(options) {
 			args = {
 				...args,
 				model: args.model ?? defaults.imageModel,
-				quality: args.quality ?? defaults.imageQuality
+				quality: args.quality ?? options.getOutputQuality?.() ?? defaults.imageQuality
 			};
 			const prompt = nonEmpty(args.prompt);
 			if (prompt === void 0) throw new Error("prompt must be a non-empty string");
@@ -3974,6 +3975,11 @@ function createSubscriptionRpcHandler({ authHandler, usageReader, accountVault, 
 			signal.throwIfAborted();
 			if (endpoint === "preferences/update") {
 				const patch = capabilityPatch(payload);
+				if (Object.hasOwn(payload ?? {}, "imageOutputQuality")) {
+					if (!IMAGE_OUTPUT_QUALITIES.includes(payload.imageOutputQuality)) return publicError("invalid-input", "Invalid Codex image output quality");
+					if (preferences.status().imageOutputQualityWritable !== true) return publicError("read-only", "Codex image output quality is read-only");
+					patch.imageOutputQuality = payload.imageOutputQuality;
+				}
 				if (Object.hasOwn(payload ?? {}, "connectionMode")) {
 					if (Object.hasOwn(payload, "compactionMode")) return publicError("invalid-input", "Change connection and cloud compression separately");
 					if (!["sse", "websocket"].includes(payload.connectionMode)) return publicError("invalid-input", "Invalid Codex connection mode");
@@ -4171,7 +4177,7 @@ function createSearchProviderSwitcher(loader) {
 		}
 	});
 }
-function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, imageFeaturesConfig, subtasksOwner, compactionOwner, connectionOwner } = {}) {
+function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, imageOutputQualityOwner, imageFeaturesConfig, subtasksOwner, compactionOwner, connectionOwner } = {}) {
 	let settings;
 	const defaultSettings = {
 		imageModel: DEFAULT_IMAGE_MODEL,
@@ -4273,6 +4279,8 @@ function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, 
 			...readCapabilitySettings(settings.get()),
 			...imageFeaturesOwner.current(),
 			imageFeaturesWritable: imageFeaturesOwner.writable,
+			imageOutputQuality: imageOutputQualityOwner?.current() ?? "auto",
+			imageOutputQualityWritable: imageOutputQualityOwner?.writable ?? false,
 			imageLimits: ctx.attachments?.imageLimits,
 			[QUICK_QUOTA_MODE_FIELD]: normalizeQuickQuotaMode(settings.get()[QUICK_QUOTA_MODE_FIELD], settings.get()[LEGACY_QUICK_QUOTA_FIELD]),
 			[SEARCH_PROVIDER_FIELD]: settings.get()[SEARCH_PROVIDER_FIELD],
@@ -4327,6 +4335,10 @@ function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, 
 				await outputVerbosityOwner.save(remaining[OUTPUT_VERBOSITY_FIELD], signal);
 				delete remaining[OUTPUT_VERBOSITY_FIELD];
 			}
+			if (Object.hasOwn(remaining, "imageOutputQuality")) {
+				await imageOutputQualityOwner.save(remaining.imageOutputQuality, signal);
+				delete remaining.imageOutputQuality;
+			}
 			if (Object.keys(remaining).length > 0) await settings.update(remaining);
 		}
 	};
@@ -4375,6 +4387,7 @@ function apply(ctx, { outputVerbosityOwner, contextLengthOwner, speedModeOwner, 
 	});
 	ctx.effect(() => watchImageTool(settings, () => ctx.tools.register(createCodexImageTool({
 		getFeatures: () => ({ ...settings.get(), ...imageFeaturesOwner.current() }),
+		getOutputQuality: imageOutputQualityOwner?.current,
 		getAuth: resolveAuth,
 		readCredential: (options) => store.read(PROVIDER, options),
 		attachments: ctx.attachments,

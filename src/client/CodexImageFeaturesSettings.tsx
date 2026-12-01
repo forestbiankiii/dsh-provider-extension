@@ -4,6 +4,17 @@ import type { ClientConnectionRpc } from '@deepseek-ai/dsh-client-connection/cli
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ProviderPanelKey } from './locales.ts'
 import css from './ProviderSettings.module.css'
+import { CodexSelectSetting } from './CodexSelectSetting.tsx'
+import { IMAGE_OUTPUT_QUALITIES, type ImageOutputQuality } from '../codex/image-quality-values.ts'
+
+async function loadImageOutputQuality(rpc: ClientConnectionRpc, value?: string, signal?: AbortSignal) {
+  const response = await rpc.call('/api', value === undefined ? 'codex-subscription/preferences/status' : 'codex-subscription/preferences/update', value === undefined ? {} : { imageOutputQuality: value }, signal)
+  if (!response.ok) throw Error(response.error.message)
+  const result = response.value as { imageOutputQuality?: ImageOutputQuality; imageOutputQualityWritable?: boolean } | null
+  if (!IMAGE_OUTPUT_QUALITIES.includes(result?.imageOutputQuality as ImageOutputQuality) || typeof result?.imageOutputQualityWritable !== 'boolean') throw Error('Invalid Codex image output quality response')
+  if (value !== undefined && result.imageOutputQuality !== value) throw Error('DSH did not accept the Codex image output quality update')
+  return { value: result.imageOutputQuality!, writable: result.imageOutputQualityWritable }
+}
 export interface CodexImageFeaturesProps { rpc: ClientConnectionRpc; subscribe?: (listener: () => void) => () => void; t: Translate<ProviderPanelKey> }
 export interface CodexImageFeatures { imageGeneration: boolean; imageEditing: boolean; writable: boolean }
 export type CodexImageFeaturePatch = Partial<Pick<CodexImageFeatures, 'imageGeneration' | 'imageEditing'>>
@@ -46,7 +57,8 @@ export function CodexImageFeaturesSettings({ rpc, subscribe, t }: CodexImageFeat
     finally { saving.current = false; if (mounted.current) setPending(false) }
   }
   const disabled = reading || pending || !view?.writable
-  return <div className={`${css.fieldGroup} ${css.verbositySetting} ${css.imageFeatureSetting}`}>
+  return <>
+  <div className={`${css.fieldGroup} ${css.verbositySetting} ${css.imageFeatureSetting}`}>
     <h3>{t('codexImageFeatures')}</h3>
     <p className={css.note}>{t('codexImageFeaturesHint')}</p>
     {controls.map(({ key, label, hint }) => <div key={key} className={css.imageFeatureRow}>
@@ -61,4 +73,8 @@ export function CodexImageFeaturesSettings({ rpc, subscribe, t }: CodexImageFeat
     {error && <p className={css.error} role="alert">{error}</p>}
     {(reading || pending || saved) && <p className={saved && !reading && !pending ? css.saveSuccessMsg : css.note} role="status">{t(reading ? 'providerChecking' : pending ? 'providerWorking' : 'codexImageFeaturesSaved')}</p>}
   </div>
+  <CodexSelectSetting rpc={rpc} {...subscribe ? { subscribe } : {}} t={t} choices={IMAGE_OUTPUT_QUALITIES}
+    labels={['codexImageQualityAuto', 'codexImageQualityLow', 'codexImageQualityMedium', 'codexImageQualityHigh']}
+    title="codexImageOutputQuality" hint="codexImageOutputQualityHint" savedLabel="codexImageOutputQualitySaved" load={loadImageOutputQuality} />
+  </>
 }

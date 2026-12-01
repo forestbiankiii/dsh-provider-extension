@@ -102,6 +102,13 @@ describe('published artifact contract', () => {
     expect(client).toContain('codexSpeedUltrafast')
     expect(client).toContain('ultrafastModels')
   })
+  it('ships the native image output quality preference and both UI locales', () => {
+    const host = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
+    expect(host).toContain('codexImageOutputQuality')
+    expect(host).toContain('getOutputQuality')
+    expect(client).toContain('Image output quality')
+    expect(client).toContain('生图输出画质')
+  })
   it('ships management tabs instead of the superseded two-column layout', () => {
     expect(client).toContain('管理账号')
     expect(client).toContain('管理设置')

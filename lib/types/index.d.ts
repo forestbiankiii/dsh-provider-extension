@@ -6,6 +6,7 @@ import { type OutputVerbosityConfig } from './codex/output-verbosity.ts';
 import { type ContextLengthConfig } from './codex/context-length.ts';
 import { type SpeedModeConfig } from './codex/speed-mode.ts';
 import { type CodexImageFeaturesConfig } from './codex/image-features.ts';
+import { type ImageOutputQualityConfig } from './codex/image-output-quality.ts';
 import { type CodexSubtasksConfig } from './codex/subtasks.ts';
 import { type CompactionModeConfig } from './codex/cloud-compaction.ts';
 import { type ConnectionModeConfig } from './codex/connection-mode.ts';
@@ -29,6 +30,7 @@ export declare const Config: Schema<Schemastery.ObjectS<{
         imageGeneration: Schema<boolean, boolean>;
         imageEditing: Schema<boolean, boolean>;
     }>>;
+    codexImageOutputQuality: Schema<"low" | "medium" | "high" | "auto", "low" | "medium" | "high" | "auto">;
     codexSubtasks: Schema<"disabled" | "enabled", "disabled" | "enabled">;
     codexCompactionMode: Schema<"cloud" | "dsh", "cloud" | "dsh">;
     codexConnectionMode: Schema<"sse" | "websocket", "sse" | "websocket">;
@@ -54,6 +56,7 @@ export declare const Config: Schema<Schemastery.ObjectS<{
         imageGeneration: Schema<boolean, boolean>;
         imageEditing: Schema<boolean, boolean>;
     }>>;
+    codexImageOutputQuality: Schema<"low" | "medium" | "high" | "auto", "low" | "medium" | "high" | "auto">;
     codexSubtasks: Schema<"disabled" | "enabled", "disabled" | "enabled">;
     codexCompactionMode: Schema<"cloud" | "dsh", "cloud" | "dsh">;
     codexConnectionMode: Schema<"sse" | "websocket", "sse" | "websocket">;
@@ -68,6 +71,7 @@ export declare function apply(ctx: Context, config?: ClaudeConfig & {
     codexContextLength?: ContextLengthConfig;
     codexSpeedMode?: SpeedModeConfig;
     codexImageFeatures?: CodexImageFeaturesConfig;
+    codexImageOutputQuality?: ImageOutputQualityConfig;
     codexSubtasks?: CodexSubtasksConfig;
     codexCompactionMode?: CompactionModeConfig;
     codexConnectionMode?: ConnectionModeConfig;

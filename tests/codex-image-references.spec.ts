@@ -4,11 +4,12 @@ import { describe, expect, it, vi } from 'vitest'
 // Exercise the real image-edit reference resolution without the bundled OAuth runtime.
 const source = readFileSync(new URL('../src/codex/index.js', import.meta.url), 'utf8')
 const region = source.split('//#region src/codex-images.js\n')[1]!.split('//#endregion')[0]!
-const { editImages, sessionImageReferences, sessionImageMessages, createTool } = new Function('defineTool','IMAGE_MODELS', `${region}\nreturn { editImages, sessionImageReferences, sessionImageMessages, createTool: options => createCodexImageTool(options) };`)((definition: unknown) => definition, {'gpt-image-2':['auto','low','medium','high'],'gpt-image-2.5-flare':['auto','low','medium','high','xhigh','max'],'gpt-image-2.5-sunburst':['auto','low','medium','high','xhigh','max']}) as {
+const defaults = ['image-models', 'image-features'].map(name => source.split(`//#region src/${name}.js\n`)[1]!.split('//#endregion')[0]!).join('\n')
+const { editImages, sessionImageReferences, sessionImageMessages, createTool } = new Function('defineTool', 'USER_AGENT', `${defaults}\n${region}\nreturn { editImages, sessionImageReferences, sessionImageMessages, createTool: options => createCodexImageTool(options) };`)((definition: unknown) => definition, 'test') as {
   editImages(values: unknown[], attachments: any, signal: AbortSignal, messages: unknown[] | undefined): Promise<{ image_url: string }[]>
   sessionImageReferences(messages: unknown[]): Map<string, any>
   sessionImageMessages(session: unknown): unknown[]
-  createTool(options?: Record<string, unknown>): { parameters: any }
+  createTool(options?: Record<string, unknown>): { parameters: any; execute(args: Record<string, unknown>, exec: { signal: AbortSignal; callId: string }): Promise<unknown> }
 }
 const digest = (seed: string) => seed.repeat(64).slice(0, 64)
 const attachmentId = (seed: string) => `sha256:${digest(seed)}`
@@ -25,6 +26,26 @@ function fixture() {
   }
 }
 describe('Session image references for Codex edits', () => {
+  it.each([
+    ['auto', undefined, false, 'auto'],
+    ['high', undefined, false, 'high'],
+    ['high', 'auto', false, 'auto'],
+    ['medium', 'low', true, 'low'],
+    ['high', undefined, true, 'high'],
+  ] as const)('uses saved %s or explicit %s for output (edit=%s)', async (saved, quality, editing, expected) => {
+    const f = fixture()
+    const fakeHttp = vi.fn(async (_url: string, _init: RequestInit) => ({ ok: false, status: 429 }))
+    const tool = createTool({
+      ...f, fetch: fakeHttp, getOutputQuality: () => saved,
+      getAuth: async () => ({ auth: { apiKey: 'fake' } }), readCredential: async () => ({ type: 'oauth', accountId: 'fake' }),
+      getSessionMessages: () => sessionMessages,
+    })
+    await expect(tool.execute({ prompt: 'test only', ...(quality === undefined ? {} : { quality }), ...(editing ? { referenceImages: [{ attachmentId: stored.attachmentId }] } : {}) }, { signal: new AbortController().signal, callId: 'test' })).rejects.toThrow('quota is unavailable')
+    expect(fakeHttp).toHaveBeenCalledOnce()
+    const [url, init] = fakeHttp.mock.calls[0]!
+    expect(url).toMatch(editing ? /\/edits$/ : /\/generations$/)
+    expect(JSON.parse(init.body as string)).toEqual({ prompt: 'test only', background: 'auto', model: 'gpt-image-2', size: 'auto', quality: expected, ...(editing ? { images: [{ image_url: `data:image/png;base64,${Buffer.alloc(16).toString('base64')}` }] } : {}) })
+  })
   it('publishes only attachmentId as required for a user-selected reference', () => {
     const tool = createTool({})
     const item = tool.parameters.referenceImages.items

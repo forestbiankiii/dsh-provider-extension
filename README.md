@@ -101,6 +101,10 @@ In **OpenAI Codex → Manage settings**, select **Standard** or **Fast**. It sav
 
 The preference is saved in native configuration. The deferred `codex_speed_mode` tool reads and writes it and reports eligible model IDs. Automated tests use mocked HTTP and streams; no billable requests are made.
 
+## Codex image output quality
+
+In **OpenAI Codex → Manage settings → Image output quality**, choose **Auto** (default), **Low**, **Medium**, or **High**. The preference is saved in native DSH configuration and applies to subsequent Codex image generation and edits that omit `quality`. An explicit `quality`, including `auto`, takes precedence for that call. Saving the setting does not generate an image or change input image detail.
+
 ## Claude subscription via the official CLI
 
 Install the unmodified official Claude Code CLI on PATH, restart DSH, then open **Provider Extension → Anthropic Claude**. The login button opens the official `claude auth login` in a visible Windows terminal; other platforms show the same command to run yourself. Finish login and refresh status. Choose Anthropic Claude and a Sonnet/Opus/Haiku alias in the composer. Authentication and account switching stay in the CLI: this extension never imports, stores, exports or rewrites its tokens. The current CLI authentication may instead use API-key/third-party billing; the settings view displays that distinction. Follow [Anthropic’s authentication and credential rules](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
