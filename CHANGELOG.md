@@ -4,6 +4,10 @@ All notable changes to this project will be documented here.
 
 This project was named `dsh-model-panel` until 0.4.0; earlier entries keep the names in use at the time.
 
+## 0.24.1
+
+- Recover automatically from a stale Codex cloud-compaction checkpoint whose request envelope or replay boundary no longer matches. The request now sends the complete retained history and re-captures fresh compaction items instead of failing with "choose DSH mode to rebuild context"; the saved compression preference is unchanged.
+
 ## 0.24.0
 
 - Add a native Codex image output quality preference (Auto, Low, Medium, High) in Manage settings. The image tool uses it only when the call omits `quality`; it does not change input image detail or start a request when saved.

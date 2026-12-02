@@ -61,12 +61,14 @@ export function createCloudCompaction({enabled,accountScope,accountForToken,now=
       let nextInput=input
       const checkpoint=state.candidate
       if(checkpoint){
-        if(checkpoint.wireEnvelope!==state.wireEnvelope)throw new Error('Cloud compaction request envelope changed; choose DSH mode to rebuild context')
         const excluded=state.excludedSystem?1:0,leading=context.messages[0]?.role==='system'?1:0
-        if(context.messages.length!==state.original.length-excluded+leading)throw new Error('Cloud compaction cannot verify the native message boundary')
-        const prefix=await convertPrefix(context,state.anchorIndex!+1-excluded+leading,model)
-        if(!Number.isSafeInteger(checkpoint.inputLength)||checkpoint.inputLength<0||checkpoint.inputLength>prefix.length||prefix.length>input.length||hash(prefix)!==hash(input.slice(0,prefix.length))||checkpoint.inputHash!==hash(input.slice(0,checkpoint.inputLength)))throw new Error('Cloud compaction native replay boundary changed; choose DSH mode to rebuild context')
-        nextInput=[...clone(checkpoint.items),...input.slice(prefix.length)]
+        // An unusable checkpoint is a cache miss, not a request failure. Skipping it
+        // sends the complete retained history and lets this request rebuild and
+        // re-capture compaction items under the current wire envelope.
+        const prefix=checkpoint.wireEnvelope===state.wireEnvelope&&context.messages.length===state.original.length-excluded+leading
+          ?await convertPrefix(context,state.anchorIndex!+1-excluded+leading,model)
+          :undefined
+        if(prefix!==undefined&&Number.isSafeInteger(checkpoint.inputLength)&&checkpoint.inputLength>=0&&checkpoint.inputLength<=prefix.length&&prefix.length<=input.length&&hash(prefix)===hash(input.slice(0,prefix.length))&&checkpoint.inputHash===hash(input.slice(0,checkpoint.inputLength)))nextInput=[...clone(checkpoint.items),...input.slice(prefix.length)]
       }
       return {...payload,input:nextInput,context_management:[{type:'compaction',compact_threshold:Math.min(100000,Math.floor(contextWindow/2))}]}
     },

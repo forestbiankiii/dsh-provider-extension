@@ -61,11 +61,20 @@ describe('Inline Codex cloud compaction',()=>{
     const account=fixture();account.setAccount('account-b');await account.run(next);expect(account.calls[0].payload.input[0].type).not.toBe('compaction')
     const raced=fixture();raced.setToken('account-b');await expect(raced.run(options)).rejects.toThrow('account changed');expect(raced.calls).toHaveLength(0)
   })
-  it('fails closed on changed native envelope/boundary instead of silently replaying the wrong window',async()=>{
-    const f=fixture(),options=base(),finish=await f.run(options),next=append(options,finish)
+  it('treats a changed native envelope or boundary as a cache miss instead of failing the request',async()=>{
+    const first=fixture(),options=base(),finish=await first.run(options),next=append(options,finish)
     next.messages[1].source.replayState.response[CLOUD_CHECKPOINT].wireEnvelope='bad-envelope'
-    await expect(f.run(next)).rejects.toThrow('envelope changed')
-    next.messages[1].source.replayState.response[CLOUD_CHECKPOINT].wireEnvelope=finish.replayState.response[CLOUD_CHECKPOINT].wireEnvelope
+    const stale=fixture(),result=await stale.run(next)
+    expect(stale.calls[0].payload.input).toEqual(wire(next.messages))
+    expect(stale.calls[0].payload.context_management).toEqual([{type:'compaction',compact_threshold:64000}])
+    expect(result.replayState.response[CLOUD_CHECKPOINT].wireEnvelope).toBeTruthy()
+    // The rebuilt checkpoint from this request is reusable on the following turn.
+    const reused=fixture();await reused.run(append(next,result))
+    expect(reused.calls[0].payload.input[0].type).toBe('compaction')
+    const broken=fixture(),altered=append(options,finish)
+    altered.messages[1].source.replayState.response[CLOUD_CHECKPOINT].inputHash='bad-prefix'
+    await broken.run(altered)
+    expect(broken.calls[0].payload.input).toEqual(wire(altered.messages))
   })
   it('does not checkpoint failed/aborted/incomplete/oversized streams',async()=>{
     for(const finish of ['error','aborted','max-tokens']){const f=fixture({finish});const result=await f.run(base());expect(result.replayState.response).not.toHaveProperty(CLOUD_CHECKPOINT)}
