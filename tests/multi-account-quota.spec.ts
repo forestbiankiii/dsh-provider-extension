@@ -26,6 +26,39 @@ function vaultFixture() {
   return { vault, credentials, snapshot: () => structuredClone(current), store: (id: string) => new Store(credentials, 'legacy', [], { vault, accountVaultId: id, expirySkewMs: 60000 }) }
 }
 
+describe('Codex account enrollment', () => {
+  it.each([false, true])('saves the first new OAuth account and preserves existing accounts (legacy: %s)', async legacy => {
+    const first = { type: 'oauth', access: 'first-access', refresh: 'first-refresh', expires: 1000 }
+    const second = { ...first, access: 'second-access', refresh: 'second-refresh' }
+    let current: unknown
+    const credentials = {
+      readRecord: async () => structuredClone(current),
+      modifyRecord: async (_key: string, update: (value: unknown) => Promise<unknown>) => {
+        current = await update(structuredClone(current))
+        return structuredClone(current)
+      },
+      resolve: async () => legacy ? { value: JSON.stringify(first) } : undefined,
+      set: vi.fn(),
+      unset: vi.fn(),
+    }
+    const vault = new Vault(credentials, { key: 'test', legacyRef: 'legacy' })
+    const before = await vault.list()
+    expect(before).toHaveLength(legacy ? 1 : 0)
+    const added = await vault.add('New account', first)
+    const reopened = new Vault(credentials, { key: 'test', legacyRef: 'legacy' })
+    expect(await reopened.readActive()).toEqual(first)
+    const next = await reopened.add('Second new account', second)
+    expect(await reopened.readActive()).toEqual(second)
+    expect(await reopened.list()).toMatchObject([
+      ...before.map((account: { id: string }) => ({ id: account.id, active: false })),
+      { id: added.id, label: 'New account', active: false },
+      { id: next.id, label: 'Second new account', active: true },
+    ])
+    expect(await reopened.readById(added.id)).toEqual(first)
+    expect(credentials.set).not.toHaveBeenCalled()
+  })
+})
+
 describe('account-specific refresh and quota', () => {
   it.each(['memory', 'disk'])('Antigravity %s store rotates only the target token and never changes active account', async kind => {
     const directory = kind === 'disk' ? await mkdtemp(join(tmpdir(), 'dpe-quota-test-')) : undefined

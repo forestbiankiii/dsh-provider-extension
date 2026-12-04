@@ -523,6 +523,7 @@ export function ProviderSettings({
                 </div>
                 <div className={`${css.codexAccounts} ${css.codexPane}`} role="tabpanel" tabIndex={0}
                   id={`${codexTabsId}-detail-panel-accounts`} aria-labelledby={`${codexTabsId}-detail-tab-accounts`} hidden={codexPane !== 'accounts'}>
+                  {accounts.error ? <p className={css.error} role="alert">{accounts.error}</p> : null}
                   {accounts.accounts.length === 0 ? (
                     <p className={css.note}>{t('codexNoAccounts')}</p>
                   ) : (
@@ -1434,6 +1435,7 @@ export function ProviderSettings({
                   </div>
                   <div className={`${css.codexAccounts} ${css.codexPane}`} role="tabpanel" tabIndex={0}
                     id={`${codexTabsId}-quick-panel-accounts`} aria-labelledby={`${codexTabsId}-quick-tab-accounts`} hidden={codexPane !== 'accounts'}>
+                    {accounts.error ? <p className={css.error} role="alert">{accounts.error}</p> : null}
                     {accounts.accounts.length === 0 ? (
                       <p className={css.note}>{t('codexNoAccounts')}</p>
                     ) : (
