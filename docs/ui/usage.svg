@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+  <title id="title">Usage Statistics example</title><desc id="desc">Illustration of a request trend chart and separate five-hour and weekly quota windows. All numbers are fictional.</desc>
+  <rect width="1000" height="340" rx="22" fill="#101a2c"/>
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <text x="32" y="50" font-size="25" font-weight="700" fill="#f2f6ff">Usage Statistics</text><text x="968" y="48" text-anchor="end" font-size="14" letter-spacing="1.4" fill="#a9bfdb">ILLUSTRATIVE UI · SAMPLE DATA</text>
+    <rect x="32" y="75" width="550" height="234" rx="14" fill="#152238" stroke="#36516d"/><rect x="600" y="75" width="368" height="234" rx="14" fill="#152238" stroke="#36516d"/>
+    <text x="55" y="113" font-size="18" font-weight="650" fill="#edf5ff">Requests over time</text><text x="55" y="138" font-size="14" fill="#a9bfdb">All workspaces · 7 days</text>
+    <path d="M55 172H557M55 204H557M55 236H557M55 268H557" stroke="#324961"/>
+    <path d="M55 242L137 222L219 233L302 182L384 202L467 175L557 156V268H55Z" fill="#193b45"/>
+    <path d="M55 242L137 222L219 233L302 182L384 202L467 175L557 156" fill="none" stroke="#83ead1" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#83ead1"><circle cx="55" cy="242" r="4"/><circle cx="137" cy="222" r="4"/><circle cx="219" cy="233" r="4"/><circle cx="302" cy="182" r="4"/><circle cx="384" cy="202" r="4"/><circle cx="467" cy="175" r="4"/><circle cx="557" cy="156" r="4"/></g>
+    <text x="55" y="290" font-size="13" fill="#a9bfdb">MON</text><text x="557" y="290" text-anchor="end" font-size="13" fill="#a9bfdb">SUN</text>
+    <text x="624" y="113" font-size="18" font-weight="650" fill="#edf5ff">Codex account quota</text><text x="624" y="138" font-size="14" fill="#a9bfdb">Personal · example account</text>
+    <g font-size="16" fill="#e4efff"><text x="624" y="179">5-hour window</text><text x="943" y="179" text-anchor="end">82% remaining</text><text x="624" y="243">Weekly window</text><text x="943" y="243" text-anchor="end">64% remaining</text></g>
+    <rect x="624" y="192" width="319" height="10" rx="5" fill="#2b4059"/><rect x="624" y="192" width="262" height="10" rx="5" fill="#83ead1"/>
+    <rect x="624" y="256" width="319" height="10" rx="5" fill="#2b4059"/><rect x="624" y="256" width="204" height="10" rx="5" fill="#9fb5ff"/>
+  </g>
+</svg>

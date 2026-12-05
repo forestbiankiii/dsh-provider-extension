@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+  <title id="title">Codex image editing example</title><desc id="desc">A numbered note marks a tree in an illustrated landscape. Continue editing prepares a draft for review.</desc>
+  <defs><clipPath id="canvas"><rect x="52" y="90" width="534" height="177" rx="9"/></clipPath></defs>
+  <rect width="1000" height="340" rx="22" fill="#101a2c"/>
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <text x="32" y="50" font-size="25" font-weight="700" fill="#f2f6ff">Codex image workspace</text><text x="968" y="48" text-anchor="end" font-size="14" letter-spacing="1.4" fill="#a9bfdb">ILLUSTRATIVE UI</text>
+    <rect x="32" y="74" width="574" height="236" rx="14" fill="#152238" stroke="#36516d"/>
+    <g clip-path="url(#canvas)"><rect x="52" y="90" width="534" height="177" fill="#c7dfee"/><circle cx="460" cy="127" r="27" fill="#fff0bd"/><path d="M52 245L170 135L285 223L378 159L586 239V267H52Z" fill="#7a9fb7"/><path d="M52 249Q184 207 302 236T586 226V267H52Z" fill="#426c70"/><path d="M52 261Q205 229 329 257T586 249V267H52Z" fill="#274b56"/>
+    <path d="M335 251v-65" stroke="#604437" stroke-width="7" stroke-linecap="round"/><circle cx="335" cy="180" r="31" fill="#436c56"/><circle cx="313" cy="196" r="18" fill="#436c56"/><circle cx="358" cy="194" r="19" fill="#436c56"/>
+    <circle cx="372" cy="156" r="13" fill="#684bc7" stroke="#fff" stroke-width="2"/><text x="372" y="161" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1</text></g>
+    <text x="54" y="294" font-size="14" fill="#d8e5f8">Fit</text><text x="107" y="294" font-size="14" fill="#95f4da">Annotate</text><text x="205" y="294" font-size="14" fill="#d8e5f8">Erase</text><text x="272" y="294" font-size="14" fill="#d8e5f8">Sketch board</text>
+    <rect x="624" y="74" width="344" height="236" rx="14" fill="#152238" stroke="#36516d"/>
+    <text x="649" y="113" font-size="20" font-weight="650" fill="#edf5ff">Mark what to change</text>
+    <rect x="648" y="134" width="296" height="58" rx="8" fill="#253651"/><circle cx="669" cy="163" r="11" fill="#684bc7"/><text x="669" y="168" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">1</text><text x="690" y="169" font-size="16" fill="#edf5ff">Turn this tree golden.</text>
+    <rect x="648" y="211" width="172" height="40" rx="8" fill="#95f4da"/><text x="734" y="237" text-anchor="middle" font-size="16" font-weight="650" fill="#10243b">Continue editing</text>
+    <text x="649" y="280" font-size="15" fill="#b3c7da">Prepares a draft. You decide when to send.</text>
+  </g>
+</svg>

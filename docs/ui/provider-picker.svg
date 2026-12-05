@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="485" viewBox="0 0 1000 485" role="img" aria-labelledby="title desc">
+  <title id="title">Provider Extension: account and reasoning controls</title>
+  <desc id="desc">Illustrative interface with OpenAI Codex selected, two example accounts, and the model and reasoning controls in the composer.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#10243b"/><stop offset="1" stop-color="#12162c"/></linearGradient>
+  </defs>
+  <rect width="1000" height="485" rx="24" fill="url(#bg)"/>
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <rect x="36" y="34" width="928" height="417" rx="19" fill="#0c1524" stroke="#35516d"/>
+    <path d="M36 90H964" stroke="#263b53"/>
+    <circle cx="64" cy="63" r="5" fill="#7de6ca"/><circle cx="82" cy="63" r="5" fill="#52738c"/><circle cx="100" cy="63" r="5" fill="#52738c"/>
+    <text x="122" y="69" font-size="17" font-weight="600" fill="#cbd9ec">DeepSeek Harness</text>
+    <text x="934" y="69" font-size="14" text-anchor="end" letter-spacing="1.5" fill="#a9bfdb">ILLUSTRATIVE UI</text>
+    <rect x="62" y="111" width="480" height="222" rx="14" fill="#131f32" stroke="#35516d"/>
+    <rect x="62" y="111" width="165" height="222" rx="14" fill="#161e30"/>
+    <path d="M227 111V333" stroke="#33485f"/>
+    <text x="80" y="143" font-size="13" letter-spacing="1.2" fill="#a9bfdb">PROVIDERS</text>
+    <rect x="73" y="156" width="143" height="37" rx="8" fill="#1c393e"/>
+    <g font-size="16"><text x="83" y="179" fill="#95f4da">OpenAI Codex</text><text x="83" y="219" fill="#cbd9ec">OpenCode Go</text><text x="83" y="253" fill="#cbd9ec">Anthropic Claude</text><text x="83" y="287" fill="#cbd9ec">Antigravity</text></g>
+    <text x="247" y="146" font-size="19" font-weight="650" fill="#eef5ff">Codex accounts</text>
+    <rect x="246" y="163" width="273" height="56" rx="8" fill="#1b303e"/>
+    <text x="261" y="185" font-size="16" fill="#edf6ff">Personal</text><text x="261" y="205" font-size="13" fill="#b3c7da">p•••@example.com</text>
+    <text x="503" y="185" font-size="14" fill="#95f4da" text-anchor="end">Active</text>
+    <text x="261" y="248" font-size="16" fill="#edf6ff">Work</text><text x="261" y="268" font-size="13" fill="#b3c7da">w•••@example.com</text>
+    <path d="M248 283H518" stroke="#33485f"/>
+    <text x="261" y="309" font-size="15" fill="#95f4da">+ Add account</text>
+    <text x="576" y="166" font-size="13" font-weight="650" letter-spacing="2" fill="#95f4da">PROVIDER EXTENSION</text>
+    <text x="576" y="210" font-size="30" font-weight="700" fill="#f2f6ff">Switch accounts</text>
+    <text x="576" y="249" font-size="30" font-weight="700" fill="#f2f6ff">from the composer.</text>
+    <text x="576" y="286" font-size="18" fill="#b3c7da">Pick a model and its reasoning level</text>
+    <text x="576" y="313" font-size="18" fill="#b3c7da">without leaving the conversation.</text>
+    <rect x="62" y="352" width="876" height="77" rx="13" fill="#131f32" stroke="#35516d"/>
+    <text x="81" y="380" font-size="15" fill="#a9bfdb">Type a message…</text>
+    <rect x="79" y="389" width="145" height="29" rx="8" fill="#1c393e"/><text x="93" y="409" font-size="14" fill="#95f4da">OpenAI Codex ▾</text>
+    <rect x="233" y="389" width="155" height="29" rx="8" fill="#23324d"/><text x="247" y="409" font-size="14" fill="#dae7f9">Model · High ▾</text>
+    <rect x="887" y="379" width="33" height="33" rx="9" fill="#95f4da"/><path d="M904 402v-13m-5 5 5-5 5 5" fill="none" stroke="#10243b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
