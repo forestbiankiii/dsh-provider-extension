@@ -47,7 +47,7 @@ var __callDispose = (stack, error, hasError) => {
 // src/index.ts
 import { launchEnvironmentOf } from "@deepseek-ai/dsh-launch-environment";
 import { credentialRef } from "@deepseek-ai/dsh-credentials";
-import { LlmError as LlmError7, assertUsableApiKey, resolveImageAttachmentAccess } from "@deepseek-ai/dsh-llm";
+import { LlmError as LlmError7, resolveImageAttachmentAccess } from "@deepseek-ai/dsh-llm";
 
 // src/adapter.ts
 import { randomUUID } from "node:crypto";
@@ -1608,6 +1608,14 @@ function registerGoRemotes(ctx) {
 var name = "llm-opencode-go";
 var inject = ["llm"];
 var NS = "llm-opencode-go";
+// Keep the existing credential checks on hosts that no longer export the helper.
+function validateGoApiKey(raw, ref) {
+  const key = raw.trim();
+  if (/^[\x21-\x7E]+$/.test(key)) return key;
+  throw new LlmError7(key.length === 0
+    ? `${name}: the API key resolved from ${ref} is blank; set ${ref} to the raw key (the web Models page writes it) or export it in the launching environment`
+    : `${name}: the API key resolved from ${ref} contains characters no HTTP header can carry; set ${ref} to the raw key alone (the web Models page writes it)`, "INVALID_CREDENTIAL");
+}
 function apply(ctx, raw) {
   const config = raw && typeof raw.enabled === "object" ? raw : Config(raw);
   const entry = readConfig(config);
@@ -1633,7 +1641,7 @@ function apply(ctx, raw) {
         }
       } catch {}
     }
-    if (hit !== void 0 && hit.length > 0) return assertUsableApiKey(hit, name, ref);
+    if (hit !== void 0 && hit.length > 0) return validateGoApiKey(hit, ref);
     throw new LlmError7(
       `OpenCode API Key 未配置，请前往设置中心填入 API 密钥 (${ref})`,
       "MISSING_CREDENTIAL"

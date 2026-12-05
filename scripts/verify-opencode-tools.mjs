@@ -1,5 +1,5 @@
 /** Offline regression against the SDK actually shipped by DSH; no network or credentials.
- * Run: node --conditions=import scripts/verify-opencode-tools.mjs <DSH app directory>
+ * Run: node --conditions=import scripts/verify-opencode-tools.mjs <DSH app directory> [alternate dsh-llm install directory]
  */
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -10,6 +10,9 @@ import { build } from 'esbuild'
 
 assert(process.argv[2], 'Pass the DSH app directory to test its runtime SDK')
 const runtimeRequire = createRequire(pathToFileURL(resolve(process.argv[2], 'package.json')))
+const llmRequire = process.argv[3]
+  ? createRequire(pathToFileURL(resolve(process.argv[3], 'package.json')))
+  : runtimeRequire
 const sdk = await import(pathToFileURL(runtimeRequire.resolve('@earendil-works/pi-ai')).href)
 const { getBuiltinModels } = await import(pathToFileURL(runtimeRequire.resolve('@earendil-works/pi-ai/providers/all')).href)
 const { openAICompletionsApi } = await import(pathToFileURL(runtimeRequire.resolve('@earendil-works/pi-ai/api/openai-completions.lazy')).href)
@@ -18,15 +21,24 @@ const { openAICompletionsApi } = await import(pathToFileURL(runtimeRequire.resol
 // or mounting the plugin. Resolve externals exactly against the installed host.
 const source = await readFile(new URL('../src/opencode/index.js', import.meta.url), 'utf8')
 const bundle = await build({
-  stdin: { contents: `${source}\nexport { toPiContext, toStreamChunks };`, resolveDir: resolve(import.meta.dirname, '../src/opencode'), loader: 'js' },
+  stdin: { contents: `${source}\nexport { toPiContext, toStreamChunks, validateGoApiKey };`, resolveDir: resolve(import.meta.dirname, '../src/opencode'), loader: 'js' },
   bundle: true, write: false, platform: 'node', format: 'esm', target: 'node24',
   plugins: [{ name: 'installed-host-dependencies', setup(api) {
     api.onResolve({ filter: /^(?:@deepseek-ai\/|@earendil-works\/)/ }, args => ({
-      path: pathToFileURL(runtimeRequire.resolve(args.path)).href, external: true,
+      path: pathToFileURL((args.path === '@deepseek-ai/dsh-llm' ? llmRequire : runtimeRequire).resolve(args.path)).href,
+      external: true,
     }))
   } }],
 })
-const { toPiContext, toStreamChunks } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`)
+const { toPiContext, toStreamChunks, validateGoApiKey } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`)
+const ref = 'OPENCODE_API_KEY'
+assert.equal(validateGoApiKey(' \tdummy-key_123\n', ref), 'dummy-key_123')
+assert.throws(() => validateGoApiKey(' \t\n', ref), { code: 'INVALID_CREDENTIAL', message: /is blank/ })
+for (const value of ['dummy key', 'dummy\r\nkey', 'dummy\0key', 'dummy密钥']) {
+  assert.throws(() => validateGoApiKey(value, ref), error =>
+    error.code === 'INVALID_CREDENTIAL' && error.message.includes(ref) && !error.message.includes(value))
+}
+console.log('PASS OpenCode module load and API key validation')
 const tool = { name: 'grep', description: 'Search files', parameters: {
   type: 'object', properties: { pattern: { type: 'string' }, path: { type: 'string' } }, required: ['pattern', 'path'],
 } }
