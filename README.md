@@ -4,7 +4,11 @@ Switch Codex accounts from the composer, see how much quota is left, and work wi
 
 [Install](#install) · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md) · [简体中文](README.zh-CN.md)
 
-![Illustrative DSH composer with a Codex account picker and separate model and reasoning controls](docs/ui/provider-picker.svg)
+| Switch providers and accounts | Pick a model and reasoning level |
+| :---: | :---: |
+| <img src="docs/ui/02-provider-picker.png" width="360" alt="DSH provider picker with the Antigravity and Codex account lists collapsed"> | <img src="docs/ui/01-model-picker.png" width="360" alt="Codex model picker with per-model reasoning controls"> |
+
+*These previews are based on DSH Desktop screenshots. Account names, email addresses, balances, quotas, dates, and usage are sample data. The UI may differ by DSH or plugin version.*
 
 ## What you can do
 
@@ -16,7 +20,16 @@ Pick a provider first, then choose a model and its supported reasoning level. Co
 
 Open **Usage Statistics** in the sidebar to compare requests and tokens across workspaces, sessions, models, and subagents in the current profile. See activity trends, latency and failures, or check reported account quotas without switching the active account. DeepSeek costs are estimates based on the rates you set; missing provider data is shown as unknown, not zero.
 
-![Illustrative usage page with a request trend and sample Codex five-hour and weekly quotas](docs/ui/usage.svg)
+![Usage Statistics filters, Token totals, and model steps](docs/ui/03-usage-overview.png)
+
+![Provider balance and quota cards with sample data](docs/ui/04-account-quota.png)
+
+<details>
+<summary>See the Token activity heatmap and daily trend</summary>
+
+![Token activity heatmap and daily trend with sample data](docs/ui/05-token-activity.png)
+
+</details>
 
 ### Generate, annotate, and edit images with Codex
 
@@ -24,7 +37,14 @@ Generated images appear below the answer. Open the original, download the PNG, o
 
 ![Illustrative Codex image viewer with a numbered note and a Continue editing button](docs/ui/image-workflow.svg)
 
-*These UI illustrations use fictional accounts and sample data. They are not screenshots.*
+*The image workflow above is an illustration.*
+
+<details>
+<summary>See provider settings and Codex account management</summary>
+
+<img src="docs/ui/06-provider-settings.png" width="760" alt="DSH provider settings with two sample Codex accounts">
+
+</details>
 
 ## Provider integrations
 

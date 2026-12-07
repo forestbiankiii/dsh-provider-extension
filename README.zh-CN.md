@@ -4,7 +4,11 @@
 
 [安装](#安装) · [使用指南](docs/guide.zh-CN.md) · [更新记录](CHANGELOG.md) · [English](README.md)
 
-![DSH 输入区示意：展开 Codex 账号选择器，下方是独立的模型与推理档位入口](docs/ui/provider-picker.svg)
+| 切换提供商和账号 | 选择模型和推理档位 |
+| :---: | :---: |
+| <img src="docs/ui/02-provider-picker.png" width="360" alt="DSH 提供商选择器，Antigravity 和 Codex 的账号列表已折叠"> | <img src="docs/ui/01-model-picker.png" width="360" alt="Codex 模型列表及各模型的推理档位"> |
+
+*预览以 DSH Desktop 截图为底稿，图中的账号、邮箱、余额、额度、日期和用量均为演示数据。界面可能随 DSH 或插件版本变化。*
 
 ## 装好之后可以做什么
 
@@ -16,7 +20,16 @@
 
 打开侧栏「使用统计」，可以按工作区、会话、模型和子代理查看请求数和 Token，也能看活动趋势、延迟和失败记录。查其他已保存账号的额度时不用切换当前账号。DeepSeek 费用按自己设置的费率估算；提供商没上报的数据会显示为未知，不会被算成零。
 
-![使用统计界面示意：请求趋势，以及示例 Codex 账号的 5 小时与每周额度](docs/ui/usage.svg)
+![使用统计的筛选项、Token 总量和模型步骤](docs/ui/03-usage-overview.png)
+
+![各提供商的余额和额度卡片，使用演示数据](docs/ui/04-account-quota.png)
+
+<details>
+<summary>查看 Token 活动热力图和每日趋势</summary>
+
+![Token 活动热力图和每日趋势，使用演示数据](docs/ui/05-token-activity.png)
+
+</details>
 
 ### 在对话里生成图片，指出哪里要改
 
@@ -24,7 +37,14 @@ Codex 生成的图片直接显示在回答下方。你可以查看原图、下�
 
 ![Codex 图片编辑界面示意：编号标出树的位置，右侧填写修改说明](docs/ui/image-workflow.svg)
 
-*以上是 UI 示意图，不是实机截图；账号和额度均为虚构。*
+*上图为图片编辑功能示意。*
+
+<details>
+<summary>查看提供商设置与 Codex 多账号管理</summary>
+
+<img src="docs/ui/06-provider-settings.png" width="760" alt="DSH 提供商设置，展开后显示两个 Codex 演示账号">
+
+</details>
 
 ## 已接入的提供商
 
